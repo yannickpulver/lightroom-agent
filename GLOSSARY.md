@@ -232,6 +232,12 @@ Lightroom's AI mask of one thing the user marks on the picture with a box or a s
 
 - Avoid: object selection, scribble mask
 
+### Mask refinement
+
+The Feather (0 to 100) and Edge (−50 to 50) sliders Lightroom shows for one AI selection. They belong to the tool, not to the mask, and change its edge without computing the selection again. `refine_mask` sets them and `list_masks` reads them, both in slider units. A radial gradient's and a brush's own feather are part of their geometry.
+
+- Avoid: mask feather (a radial's or brush's), edge shift
+
 ### Subject box
 
 The rectangle Lightroom's Subject mask covers on a photo, in the displayed frame, as `get_subject_box` returns it: the mask's origin in its grid and the size of its trimmed backing image, read from the `.acr` sidecar block whose fingerprint is the mask's `MaskDigest`. It bounds the soft mask, not the subject's outline, so part of it is background.

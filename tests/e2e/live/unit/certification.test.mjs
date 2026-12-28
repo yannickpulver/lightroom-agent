@@ -151,6 +151,20 @@ test("a write with a rendered check passes only when the rendered check passed",
   );
 });
 
+test("a softened selection must darken outside it and brighten inside it", () => {
+  const measured = { darkened: 0.2, darkened_outside: 0.95, brightened: 0.2, brightened_inside: 0.95 };
+  const passes = (changed) => renderPasses({ check: "softens", measured: { ...measured, ...changed } });
+
+  assert.equal(passes({}), true);
+  for (const changed of [
+    { darkened: 0.001 },
+    { brightened: 0.001 },
+    { darkened_outside: 0.5 },
+    { brightened_inside: 0.5 },
+  ])
+    assert.equal(passes(changed), false, JSON.stringify(changed));
+});
+
 test("a rendered check is judged from its measured numbers against the thresholds it is given", () => {
   const measured = { darkened: 0.2, share_in_region: 0.65, brightened: 0 };
   const step = {

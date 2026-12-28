@@ -67,6 +67,7 @@ return {
         read_profile_choices = { "develop/HandlerDevelop", "profileChoices" },
         read_render_frame = { "export/HandlerExport", "renderFrame" },
         read_settings_by_input = { "develop/HandlerRawDevelopSettings", "byInput" },
+        refine_mask = { "masks/HandlerMaskRefinement", "refineMask" },
         remove_distracting_people = { "spots/HandlerRemovePanel", "removeDistractingPeople" },
         remove_from_collection = { "catalog/HandlerCollections", "removeFromCollection" },
         remove_keyword_subtree = { "catalog/HandlerOrganization", "removeKeywordSubtree" },
@@ -468,6 +469,10 @@ return {
         label = "Object",
         stored = { MaskSubType = 0 },
     },
+    MASK_REFINEMENT = {
+        { name = "feather", stored = "Feather", minimum = 0, maximum = 100, stored_maximum = 10, exponent = 2.4 },
+        { name = "edge", stored = "EdgeShift", minimum = -50, maximum = 50, stored_maximum = 5, exponent = 1 },
+    },
     MASK_ARGUMENT_DEFAULTS = {
         mode = "add",
         radial = { rotation = 0, feather = 50, area = "inside" },
@@ -608,5 +613,5 @@ return {
     DEFAULT_RESPONSE_PORT = 58764,
     MAX_BULK_PHOTO_IDS = 1000,
     VERSION = "0.9.2",
-    BUILD = "128b5de4882e0931",
+    BUILD = "844bfbee522770ee",
 }

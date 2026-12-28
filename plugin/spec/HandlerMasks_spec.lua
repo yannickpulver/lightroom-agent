@@ -1,4 +1,5 @@
 local helper = require "spec_helper"
+local JSON = require "shared/JSON"
 
 local SUBJECT_AND_BACKGROUND = {
     {
@@ -242,6 +243,8 @@ describe("HandlerMasks.listMasks", function()
                                 subtype = "background",
                                 operation = "add",
                                 inverted = false,
+                                feather = 0,
+                                edge = 0,
                             },
                         },
                     },
@@ -256,6 +259,8 @@ describe("HandlerMasks.listMasks", function()
                                 subtype = "subject",
                                 operation = "add",
                                 inverted = false,
+                                feather = 0,
+                                edge = 0,
                             },
                         },
                     },
@@ -275,6 +280,8 @@ describe("HandlerMasks.listMasks", function()
             part = "vegetation",
             operation = "add",
             inverted = false,
+            feather = 0,
+            edge = 0,
         }, masks[1].tools[1])
         assert.are.same({
             id = "AC2FF0A9-6E64-4C6D-AC02-24F8ED74177C",
@@ -283,6 +290,8 @@ describe("HandlerMasks.listMasks", function()
             part = "sky",
             operation = "add",
             inverted = false,
+            feather = 0,
+            edge = 0,
         }, masks[2].tools[1])
         assert.are.same({
             id = "529F7F30-82B6-495F-B943-CE741683FD59",
@@ -290,6 +299,8 @@ describe("HandlerMasks.listMasks", function()
             subtype = "sky",
             operation = "add",
             inverted = false,
+            feather = 0,
+            edge = 0,
         }, masks[3].tools[1])
     end)
 
@@ -303,9 +314,42 @@ describe("HandlerMasks.listMasks", function()
                 part = "face_skin",
                 operation = "add",
                 inverted = false,
+                feather = 0,
+                edge = 0,
             }, listed(PEOPLE).masks[1].tools[1])
         end
     )
+
+    it("reads Feather and Edge of an AI selection in Lightroom's slider units, and of no other tool", function()
+        local tools = listed({
+            correction("m-1", {
+                { What = "Mask/Image", MaskID = "t-1", MaskSubType = 1, Feather = 0.210122, EdgeShift = -2 },
+                { What = "Mask/Image", MaskID = "t-2", MaskSubType = 99, Feather = 40, EdgeShift = 9 },
+                { What = "Mask/CircularGradient", MaskID = "t-3", Feather = 50 },
+            }),
+        }).masks[1].tools
+
+        assert.are.same({ 20, -20 }, { tools[1].feather, tools[1].edge })
+        assert.are.same({ 100, 50 }, { tools[2].feather, tools[2].edge })
+        assert.are.same({}, { tools[3].feather, tools[3].edge })
+    end)
+
+    for name, stored in pairs({ ["not a number"] = 0 / 0, text = "wide", ["below its range"] = -1 }) do
+        it("marks only the unreadable slider of an AI selection: " .. name, function()
+            local context = helper.requestContext()
+
+            local tool = listed({
+                correction("m-1", {
+                    { What = "Mask/Image", MaskID = "t-1", MaskSubType = 1, Feather = stored, EdgeShift = 1 },
+                }),
+            }, { context = context }).masks[1].tools[1]
+
+            assert.are.equal(JSON.null, tool.feather)
+            assert.are.equal(10, tool.edge)
+            assert.are.same({ "feather" }, tool.unreadable)
+            assert.are.same({ "Tool t-1 has unreadable stored values for feather" }, context.warnings)
+        end)
+    end
 
     it("lists gradients, brushes and every range kind with the stored range of each range tool", function()
         local tools = listed({
@@ -465,7 +509,15 @@ describe("HandlerMasks.listMasks", function()
             }).masks[1].tools
 
             assert.are.same({
-                { id = "t-object", type = "aiSelection", subtype = "object", operation = "add", inverted = false },
+                {
+                    id = "t-object",
+                    type = "aiSelection",
+                    subtype = "object",
+                    operation = "add",
+                    inverted = false,
+                    feather = 0,
+                    edge = 0,
+                },
             }, tools)
         end)
     end
@@ -484,7 +536,9 @@ describe("HandlerMasks.listMasks", function()
 
             local tools = listed({ correction("m-1", { component }) }).masks[1].tools
 
-            assert.are.same({ { id = "t-other", type = "Mask/Image", operation = "add", inverted = false } }, tools)
+            assert.are.equal(1, #tools)
+            assert.are.equal("Mask/Image", tools[1].type)
+            assert.is_nil(tools[1].subtype)
         end)
     end
 
@@ -497,7 +551,7 @@ describe("HandlerMasks.listMasks", function()
         }).masks[1].tools
 
         assert.are.same({
-            { id = "t-ai", type = "Mask/Image", operation = "add", inverted = false },
+            { id = "t-ai", type = "Mask/Image", operation = "add", inverted = false, feather = 0, edge = 0 },
             { id = "t-new", type = "Mask/Future", operation = "add", inverted = false },
         }, tools)
     end)

@@ -10,6 +10,7 @@ local GradientGeometry = PluginLoader.load "masks/GradientGeometry"
 local ImageFrame = PluginLoader.load "develop/ImageFrame"
 local Log = PluginLoader.load "shared/Log"
 local MaskFields = PluginLoader.load "masks/MaskFields"
+local MaskRefinement = PluginLoader.load "masks/MaskRefinement"
 local MaskTypes = PluginLoader.load "masks/MaskTypes"
 local ObjectMask = PluginLoader.load "masks/ObjectMask"
 local PhotoLookup = PluginLoader.load "catalog/PhotoLookup"
@@ -108,6 +109,7 @@ function MaskHandler.listMasks(args, context)
     local masks = masksOf(DevelopReadBack.readIn(catalog, photo).settings, function(tool, component)
         tool.operation = MaskTypes.operationOf(component)
         tool.inverted = MaskTypes.invertedOf(component)
+        if MaskRefinement.supports(component) then MaskRefinement.report(context, tool, component) end
         if tool.type ~= RANGE then return end
         if tool.subtype == RangeMaskGeometry.COLOR then
             if not read then

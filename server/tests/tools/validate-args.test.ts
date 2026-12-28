@@ -92,7 +92,7 @@ describe('photo id inputs', () => {
       const ids = (contract.inputSchema.properties as Record<string, { maxItems?: number }> | undefined)?.photo_ids;
       return ids?.maxItems === 1;
     }).map((contract) => contract.name);
-    expect(single.length).toBe(38);
+    expect(single.length).toBe(39);
     for (const name of single) {
       const contract = TOOL_CONTRACTS.find((candidate) => candidate.name === name)!;
       const ids = (contract.inputSchema.properties as Record<string, { minItems?: number }>).photo_ids;
@@ -1015,6 +1015,34 @@ describe('validateToolArgs', () => {
       expect(validateToolArgs('update_gradient_mask', { photo_ids: [1], tool_id: 'T1', shape: 'radial' })).toContain(
         'unknown property "shape"',
       );
+    });
+  });
+
+  describe('refine_mask', () => {
+    const target = { photo_ids: [1], tool_id: 'T1' };
+
+    it('takes either slider in whole steps of its range', () => {
+      for (const values of [
+        { feather: 0 },
+        { feather: 100 },
+        { edge: -50 },
+        { edge: 50 },
+        { feather: 20, edge: -10 },
+      ]) {
+        expect(validateToolArgs('refine_mask', { ...target, ...values })).toBeNull();
+      }
+    });
+
+    it.each([
+      [{ feather: -1 }, 'feather'],
+      [{ feather: 101 }, 'feather'],
+      [{ feather: 0.5 }, 'feather'],
+      [{ edge: -51 }, 'edge'],
+      [{ edge: 51 }, 'edge'],
+      [{}, 'give at least one of feather, edge'],
+      [{ feather: 5, mask_id: 'M1' }, 'unknown property "mask_id"'],
+    ])('refuses %j', (values, named) => {
+      expect(validateToolArgs('refine_mask', { ...target, ...values })).toContain(named);
     });
   });
 

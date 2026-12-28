@@ -32,6 +32,11 @@ export const MASK_TYPES = [
 
 export const OBJECT_MASK = { name: "object", label: "Object", stored: { MaskSubType: 0 } } as const;
 
+export const MASK_REFINEMENT = [
+  { name: "feather", stored: "Feather", minimum: 0, maximum: 100, stored_maximum: 10, exponent: 2.4 },
+  { name: "edge", stored: "EdgeShift", minimum: -50, maximum: 50, stored_maximum: 5, exponent: 1 },
+] as const;
+
 export const MASK_TYPE_NAMES = MASK_TYPES.map((type) => type.name);
 
 export const PEOPLE_MASK_PARTS = [

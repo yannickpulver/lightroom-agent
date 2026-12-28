@@ -210,6 +210,12 @@ describe("mask addressing", function()
             call = function(Handler) Handler.updateGradientMask({ photo_ids = { "1" }, tool_id = "T9", feather = 5 }) end,
         },
         {
+            tool = "refine_mask",
+            handler = "masks/HandlerMaskRefinement",
+            modules = {},
+            call = function(Handler) Handler.refineMask({ photo_ids = { "1" }, tool_id = "T9", feather = 5 }) end,
+        },
+        {
             tool = "add_brush_strokes",
             handler = "masks/HandlerBrushMasks",
             modules = BRUSH_MODULES,

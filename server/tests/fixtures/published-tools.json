@@ -10701,7 +10701,7 @@
         "readOnlyHint": true,
         "openWorldHint": false
       },
-      "description": "List a photo's masks from its saved settings, without opening Develop, newest first as Lightroom's Masks panel shows them: id/name/hidden and tools (the mask's components) with id/type/operation/inverted: operation is the panel's badge (add, subtract or intersect) and inverted its Invert check, which is on for every intersect. type is gradient, radialGradient, brush, rangeMask (subtype luminance, color or depth) or aiSelection (subtype subject, sky, background, object, people or landscape, as create_mask names them; people and landscape add part, the people part or landscape category). A component of an encoding this server does not know is listed with its stored kind as type and no subtype. Range tools include stored luminance/depth min/max/falloffs, or a color range's samples (x/y/l/a/b, one per sample Lightroom stored) and amount; use a sample's rankings with create_range_mask, one sample per range. If a stored range cannot be read, that tool has range null, lists range in unreadable and carries a warning in the reply. UI-created masks appear only after Lightroom saves them to the catalog. An empty list means the photo's saved settings hold no masks. Ids remain valid on that photo while masks stay unchanged. Waits for the Develop calls before it, across every client; fails without effect if its turn does not come within its time budget.",
+      "description": "List a photo's masks from its saved settings, without opening Develop, newest first as Lightroom's Masks panel shows them: id/name/hidden and tools (the mask's components) with id/type/operation/inverted: operation is the panel's badge (add, subtract or intersect) and inverted its Invert check, which is on for every intersect. type is gradient, radialGradient, brush, rangeMask (subtype luminance, color or depth) or aiSelection (subtype subject, sky, background, object, people or landscape, as create_mask names them; people and landscape add part, the people part or landscape category). A component of an encoding this server does not know is listed with its stored kind as type and no subtype. Range tools include stored luminance/depth min/max/falloffs, or a color range's samples (x/y/l/a/b, one per sample Lightroom stored) and amount; use a sample's rankings with create_range_mask, one sample per range. A Mask/Image tool (every aiSelection) has its Feather and Edge sliders as feather and edge, 0 when untouched; refine_mask sets them. If a stored range, feather or edge cannot be read, that tool has null for it, lists it in unreadable and carries a warning in the reply. UI-created masks appear only after Lightroom saves them to the catalog. An empty list means the photo's saved settings hold no masks. Ids remain valid on that photo while masks stay unchanged. Waits for the Develop calls before it, across every client; fails without effect if its turn does not come within its time budget.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -11292,6 +11292,66 @@
       "develop": "settings",
       "rules": [
         "give at least one of start, end, center, width, height, rotation, feather, area"
+      ]
+    },
+    {
+      "name": "refine_mask",
+      "title": "Refine mask",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      },
+      "description": "Set the Feather and Edge sliders of one AI selection (Subject, Sky, Background, object, People or Landscape) by tool_id from list_masks, create_mask or combine_mask (needs mask-write admission; shared guarded-write rules apply). Use it on a selection that spills over (edge below 0), leaves a rim (edge above 0) or ends too hard (feather). Values are absolute, in the slider's own units; a slider you leave out keeps its value. Lightroom applies them to the selection it has already computed, so nothing is recomputed. Both belong to the one tool: other tools of the mask, its adjustments and ids stay. Gradients, brushes and range masks have no such sliders and are refused before anything is written; a radial's own feather is update_gradient_mask's. Returns photo_id, mask_id, tool_id and both stored values; a request that changes nothing writes nothing. Check the edge on a render. Rules: give at least one of feather, edge.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "photo_ids": {
+            "type": "array",
+            "items": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "minimum": 1,
+              "pattern": "^(?:[1-9][0-9]*$|/|[A-Za-z]:[\\\\/]|\\\\\\\\)"
+            },
+            "minItems": 1,
+            "maxItems": 1,
+            "description": "One photo ID or file path"
+          },
+          "tool_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tool id of the AI selection to refine"
+          },
+          "feather": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Lightroom's Feather slider for this selection: 0 leaves the edge as computed, higher softens it"
+          },
+          "edge": {
+            "type": "integer",
+            "minimum": -50,
+            "maximum": 50,
+            "description": "Lightroom's Edge slider: negative shrinks the selection, positive expands it, 0 leaves it as computed"
+          }
+        },
+        "required": [
+          "photo_ids",
+          "tool_id"
+        ]
+      },
+      "toolsets": [
+        "masks"
+      ],
+      "preflight": "get_mask_write_admission",
+      "run": "masks/HandlerMaskRefinement.refineMask",
+      "develop": "settings",
+      "rules": [
+        "give at least one of feather, edge"
       ]
     },
     {

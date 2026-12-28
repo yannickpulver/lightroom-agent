@@ -636,6 +636,54 @@ function darkensWithin(inside) {
   };
 }
 
+const softens = (before, after) => {
+  if (!subject) throw new Error("the Subject step left no subject region to compare with");
+  const darkened = changedShare(before, after, outsideSubject, { direction: "darker" });
+  const brightened = changedShare(before, after, inSubject, { direction: "brighter" });
+  return {
+    check: "softens",
+    measured: {
+      darkened: darkened.changed,
+      darkened_outside: darkened.inside,
+      brightened: brightened.changed,
+      brightened_inside: brightened.inside,
+    },
+  };
+};
+for (const { slider, change, render } of [
+  { slider: "edge", change: { edge: 50 }, render: darkensWithin(outsideSubject) },
+  { slider: "feather", change: { feather: 100 }, render: softens },
+]) {
+  const refined = await createCopy(ids.people, `refine ${slider}`);
+  await check({
+    name: `${slider} ${change[slider]} set on a computed Subject`,
+    photoId: refined,
+    added: 0,
+    prepare: () =>
+      measureChange(
+        session,
+        refined,
+        () =>
+          toolData(
+            "create_mask",
+            { photo_ids: [refined], type: "subject", adjustments: AI_AMOUNT },
+            { timeoutMs: AI_TIMEOUT_MS },
+          ),
+        {
+          settleMs: RENDER_WAIT_CAP_MS,
+          shows: (before, current) =>
+            changedShare(before, current, () => true, { direction: "darker" }).changed >= THRESHOLDS.min_changed_share,
+          ...SETTLED,
+        },
+      ).then(({ landedMs }) => ({ landed_ms: landedMs })),
+    call: async () => {
+      const [mask] = (await toolData("list_masks", { photo_ids: [refined] })).masks;
+      return session.tool("refine_mask", { photo_ids: [refined], tool_id: String(mask.tools[0].id), ...change });
+    },
+    render,
+  });
+}
+
 const TOP_STRIP = { shape: "linear", start: { x: 0.5, y: 0.02 }, end: { x: 0.5, y: 0.1 } };
 const combineSteps = [
   { operation: "add", target: TOP_STRIP, darkens: (fx, fy) => fy < 0.1 || inSubject(fx, fy) },
