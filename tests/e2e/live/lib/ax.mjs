@@ -361,7 +361,7 @@ export async function quitLightroom({ timeoutMs = 120_000 } = {}) {
   throw new Error(`Lightroom did not quit within ${timeoutMs / 1000}s`);
 }
 
-const MAIN_WINDOW_TITLE = /^.+\.lrcat - .*Lightroom Classic/;
+const MAIN_WINDOW_TITLE = /^.+ - .*Lightroom Classic/;
 
 export function activeModule(windowNames) {
   const main = windowNames.find((name) => MAIN_WINDOW_TITLE.test(name));
@@ -406,8 +406,8 @@ export async function showLightroomModule(
 }
 
 export function catalogWindowState(windowNames, catalogPath) {
-  const windowPrefix = `${path.basename(catalogPath)} - `;
-  if (windowNames.some((name) => name.startsWith(windowPrefix))) return "requested";
+  const titles = [path.basename(catalogPath), path.basename(catalogPath, ".lrcat")];
+  if (windowNames.some((name) => titles.some((title) => name.startsWith(`${title} - `)))) return "requested";
   return windowNames.some((name) => MAIN_WINDOW_TITLE.test(name)) ? "other" : "waiting";
 }
 

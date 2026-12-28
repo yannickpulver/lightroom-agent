@@ -115,6 +115,7 @@ test("the active module is the last part of Lightroom's main window title", () =
     activeModule(["Lightroom Plug-in Manager", "x.lrcat - Adobe Photoshop Lightroom Classic - Develop"]),
     "Develop",
   );
+  assert.equal(activeModule(["", "x - Adobe Photoshop Lightroom Classic - Library"]), "Library");
   assert.equal(activeModule(["Lightroom Plug-in Manager"]), null);
 });
 
@@ -178,6 +179,8 @@ test("the open catalog is read from Lightroom's main window title", () => {
   const main = (name) => ["", "", `${name} - Adobe Photoshop Lightroom Classic - Develop`];
   assert.equal(catalogWindowState(main("Lightroom Catalog.lrcat"), requested), "requested");
   assert.equal(catalogWindowState(main("lragent-live-20261112090706.lrcat"), requested), "other");
+  assert.equal(catalogWindowState(main("Lightroom Catalog"), requested), "requested");
+  assert.equal(catalogWindowState(main("lragent-live-20261112090706"), requested), "other");
   assert.equal(catalogWindowState(["", ""], requested), "waiting");
   assert.equal(catalogWindowState(["Lightroom Plug-in Manager"], requested), "waiting");
 });
