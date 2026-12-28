@@ -33,7 +33,7 @@ local function requireCategories(entries)
             "The source photo holds AI selections a preset does not carry: "
                 .. table.concat(unknown, ", ")
                 .. ". A preset carries Subject, Sky, Background, People parts and Landscape categories, which name"
-                .. " what to select on any photo; an object scribble or a person instance describes a place in the"
+                .. " what to select on any photo; an object's box or scribble or a person instance describes a place in the"
                 .. " source photo. No preset was written"
         )
     end

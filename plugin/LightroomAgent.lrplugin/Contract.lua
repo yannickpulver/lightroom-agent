@@ -463,6 +463,11 @@ return {
             stored = { MaskSubType = 0, MaskSubCategoryID = 22 },
         },
     },
+    OBJECT_MASK = {
+        name = "object",
+        label = "Object",
+        stored = { MaskSubType = 0 },
+    },
     MASK_ARGUMENT_DEFAULTS = {
         mode = "add",
         radial = { rotation = 0, feather = 50, area = "inside" },
@@ -603,5 +608,5 @@ return {
     DEFAULT_RESPONSE_PORT = 58764,
     MAX_BULK_PHOTO_IDS = 1000,
     VERSION = "0.9.2",
-    BUILD = "1d72568785d1381f",
+    BUILD = "128b5de4882e0931",
 }

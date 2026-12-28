@@ -293,6 +293,11 @@ describe("HandlerMaskInvert.invertMask on a shape Lightroom's inversion was not 
             reason = "AI selection",
         },
         {
+            what = "an object",
+            components = { subject({ MaskSubType = 0, Gesture = { { What = "Mask/Polygon" } } }) },
+            reason = "AI selection",
+        },
+        {
             what = "an inactive first component",
             components = { Store.linearComponent({ MaskActive = false }), Store.linearComponent() },
             reason = "first component is inactive",

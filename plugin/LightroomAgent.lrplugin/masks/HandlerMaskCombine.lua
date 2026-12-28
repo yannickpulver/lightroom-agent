@@ -2,9 +2,9 @@ local LrApplication = import "LrApplication"
 
 local PluginLoader = require "PluginLoader"
 local AIMaskCompute = PluginLoader.load "masks/AIMaskCompute"
+local AiSelection = PluginLoader.load "masks/AiSelection"
 local Log = PluginLoader.load "shared/Log"
 local MaskAddressing = PluginLoader.load "masks/MaskAddressing"
-local MaskTypes = PluginLoader.load "masks/MaskTypes"
 local PhotoLookup = PluginLoader.load "catalog/PhotoLookup"
 local PhotoRecord = PluginLoader.load "catalog/PhotoRecord"
 
@@ -28,15 +28,16 @@ function MaskCombineHandler.combineMask(args, context)
     local photo = PhotoLookup.requireOne(catalog, args.photo_ids[1])
     local photoId = PhotoRecord.idOf(photo)
 
+    local selection = AiSelection.of(context, catalog, photo, args)
     local verb = VERB_OF_OPERATION[operation]
     local result = AIMaskCompute.run(context, catalog, photo, {
         description = HISTORY_STEP_OF_OPERATION[operation],
-        subject = string.format("the %s to %s mask %s", typeName, verb, maskId),
+        subject = string.format("%s to %s mask %s", selection.noun, verb, maskId),
         target = maskId,
         expected = 1,
         build = function(entries)
             local _, entry = MaskAddressing.mask(photo, entries, maskId)
-            entry.CorrectionMasks[#entry.CorrectionMasks + 1] = MaskTypes.component(typeName, operation)
+            entry.CorrectionMasks[#entry.CorrectionMasks + 1] = selection.component(operation)
             return entries
         end,
     })

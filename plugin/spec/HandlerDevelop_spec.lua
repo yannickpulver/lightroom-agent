@@ -2457,6 +2457,11 @@ describe("HandlerDevelop presets that carry masks", function()
     for _, case in ipairs({
         { "an unnamed AI selection", { MaskSubType = 4 }, "MaskSubType 4 and MaskSubCategoryID nil" },
         {
+            "an object",
+            { MaskSubType = 0, Gesture = { { What = "Mask/Polygon" } } },
+            "MaskSubType 0 and MaskSubCategoryID nil",
+        },
+        {
             "a People selection outside the parts",
             { MaskSubType = 3, MaskSubCategoryID = 99 },
             "MaskSubType 3 and MaskSubCategoryID 99",
@@ -2467,6 +2472,7 @@ describe("HandlerDevelop presets that carry masks", function()
             local correction = subjectCorrection()
             correction.CorrectionMasks[1].MaskSubType = selector.MaskSubType
             correction.CorrectionMasks[1].MaskSubCategoryID = selector.MaskSubCategoryID
+            correction.CorrectionMasks[1].Gesture = selector.Gesture
             local donor = source("7", { gradientCorrection("G1", "Sky line"), correction })
             local _, Handler, state = setup({ photos = { donor } })
 
@@ -2474,7 +2480,7 @@ describe("HandlerDevelop presets that carry masks", function()
 
             assert.are.equal("failed", class)
             assert.truthy(problem:find(named, 1, true))
-            assert.truthy(problem:find("object scribble or a person instance", 1, true))
+            assert.truthy(problem:find("object's box or scribble or a person instance", 1, true))
             assert.are.same({}, state.pluginPresets)
             assert.are.same({}, written)
         end)

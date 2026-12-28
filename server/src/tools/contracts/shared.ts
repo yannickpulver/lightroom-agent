@@ -83,6 +83,16 @@ export const normalizedPoint = (description: string) => ({
   description,
 });
 
+export const NORMALIZED_REGION_PROPERTIES = {
+  x: { type: "number", minimum: 0, exclusiveMaximum: 1 },
+  y: { type: "number", minimum: 0, exclusiveMaximum: 1 },
+  width: { type: "number", exclusiveMinimum: 0, maximum: 1 },
+  height: { type: "number", exclusiveMinimum: 0, maximum: 1 },
+};
+
+export const fitsFrame = (region: { x: number; y: number; width: number; height: number }) =>
+  region.x + region.width <= 1 && region.y + region.height <= 1;
+
 export const maskIdSchema = (description: string) => ({
   type: "string",
   minLength: 1,

@@ -395,10 +395,10 @@ describe('AI mask types', () => {
     return properties.type.enum ?? [];
   }
 
-  it('keeps original SDK types on batch/combine and adds guarded AI types only to create_mask', () => {
+  it('offers object only where a call names one photo and its box, and people and landscape only on create_mask', () => {
     expect(typeEnumOf('create_mask_batch')).toEqual(MASK_TYPE_NAMES);
-    expect(typeEnumOf('create_mask')).toEqual([...MASK_TYPE_NAMES, 'people', 'landscape']);
-    expect(typeEnumOf('combine_mask')).toEqual(MASK_TYPE_NAMES);
+    expect(typeEnumOf('create_mask')).toEqual([...MASK_TYPE_NAMES, 'object', 'people', 'landscape']);
+    expect(typeEnumOf('combine_mask')).toEqual([...MASK_TYPE_NAMES, 'object']);
   });
 });
 

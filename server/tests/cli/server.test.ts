@@ -719,7 +719,7 @@ describe('createMcpServer', () => {
       list_masks: [
         'saved settings, without opening Develop',
         'newest first',
-        'subtype subject, sky, background, people or landscape',
+        'subtype subject, sky, background, object, people or landscape',
         'add part',
         'stored kind as type and no subtype',
         'empty list means',

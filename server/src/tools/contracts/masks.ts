@@ -10,6 +10,7 @@ import {
   LANDSCAPE_MASK_CATEGORY_NAMES,
   MASK_CURVE_CHANNEL_NAMES,
   MASK_TYPE_NAMES,
+  OBJECT_MASK,
   PEOPLE_MASK_PART_NAMES,
   POINT_COLOR,
   POINT_CURVE_MAX_PAIRS,
@@ -28,7 +29,9 @@ import {
 import {
   anyGiven,
   atLeastOneOf,
+  fitsFrame,
   MAX_BULK_PHOTO_IDS,
+  NORMALIZED_REGION_PROPERTIES,
   normalizedPoint,
   maskIdSchema,
   photoIdSchema,
@@ -64,7 +67,27 @@ const maskBatchPhotoIds = {
   maxItems: MAX_MASK_BATCH_PHOTO_IDS,
 };
 
-const CREATE_MASK_TYPES = [...MASK_TYPE_NAMES, "people", "landscape"] as const;
+const COMBINE_MASK_TYPES = [...MASK_TYPE_NAMES, OBJECT_MASK.name] as const;
+
+const CREATE_MASK_TYPES = [...COMBINE_MASK_TYPES, "people", "landscape"] as const;
+
+const objectBoxSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: NORMALIZED_REGION_PROPERTIES,
+  required: ["x", "y", "width", "height"],
+  description:
+    "Object only: the rectangle around the object, normalized in the displayed frame after develop crop and rotation, origin top-left, as get_photo_preview shows it. Draw it around the whole object",
+} satisfies JSONObject;
+
+const objectBoxRules: readonly ArgumentRule[] = [
+  { text: "type object requires box", holds: (args) => args.type !== OBJECT_MASK.name || args.box !== undefined },
+  { text: "box requires type object", holds: (args) => args.box === undefined || args.type === OBJECT_MASK.name },
+  {
+    text: "box must fit within the picture (x + width and y + height at most 1)",
+    holds: (args) => args.box === undefined || fitsFrame(args.box as Parameters<typeof fitsFrame>[0]),
+  },
+];
 
 const MASK_COMBINE_OPERATIONS = ["add", "subtract", "intersect"] as const;
 
@@ -285,7 +308,7 @@ export const MASK_TOOLS: readonly ToolContract[] = [
     develop: "reads",
     run: { plugin: "masks/HandlerMasks.listMasks" },
     description:
-      "List a photo's masks from its saved settings, without opening Develop, newest first as Lightroom's Masks panel shows them: id/name/hidden and tools (the mask's components) with id/type/operation/inverted: operation is the panel's badge (add, subtract or intersect) and inverted its Invert check, which is on for every intersect. type is gradient, radialGradient, brush, rangeMask (subtype luminance, color or depth) or aiSelection (subtype subject, sky, background, people or landscape, as create_mask names them; people and landscape add part, the people part or landscape category). A component of an encoding this server does not know is listed with its stored kind as type and no subtype. Range tools include stored luminance/depth min/max/falloffs, or a color range's samples (x/y/l/a/b, one per sample Lightroom stored) and amount; use a sample's rankings with create_range_mask, one sample per range. If a stored range cannot be read, that tool has range null, lists range in unreadable and carries a warning in the reply. UI-created masks appear only after Lightroom saves them to the catalog. An empty list means the photo's saved settings hold no masks. Ids remain valid on that photo while masks stay unchanged.",
+      "List a photo's masks from its saved settings, without opening Develop, newest first as Lightroom's Masks panel shows them: id/name/hidden and tools (the mask's components) with id/type/operation/inverted: operation is the panel's badge (add, subtract or intersect) and inverted its Invert check, which is on for every intersect. type is gradient, radialGradient, brush, rangeMask (subtype luminance, color or depth) or aiSelection (subtype subject, sky, background, object, people or landscape, as create_mask names them; people and landscape add part, the people part or landscape category). A component of an encoding this server does not know is listed with its stored kind as type and no subtype. Range tools include stored luminance/depth min/max/falloffs, or a color range's samples (x/y/l/a/b, one per sample Lightroom stored) and amount; use a sample's rankings with create_range_mask, one sample per range. If a stored range cannot be read, that tool has range null, lists range in unreadable and carries a warning in the reply. UI-created masks appear only after Lightroom saves them to the catalog. An empty list means the photo's saved settings hold no masks. Ids remain valid on that photo while masks stay unchanged.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -764,8 +787,9 @@ export const MASK_TOOLS: readonly ToolContract[] = [
     duration: "long",
     develop: "settings",
     run: { plugin: "masks/HandlerMaskCreate.createMask" },
-    description: `Create a Subject, Sky or Background mask, or People parts/Landscape categories, by writing the new mask into the photo's saved settings and letting Lightroom compute it, without opening Develop (needs mask-write admission; shared guarded-write rules). Returns mask_id (People/Landscape: masks per part/category). Existing masks are not written. The call answers from the photo's AI state after one Update AI Settings: when Lightroom reports finding nothing (a Subject, Sky or Background with nothing to select, a missing person, part or region) it ends the new mask failed (ErrorReason), the new masks are removed and the call fails naming it, with no alert to dismiss; if anything on the photo is still computing ${AI_MASK_COMPUTE_WAIT_SECONDS} s after the compute, the call is unknown and writes nothing more; an existing AI mask whose result Lightroom's photo-wide recompute changed, or one already failed before the call, is named in a warning. ${AI_COMPUTE_CHANGED_MORE} A computed mask's digest does not prove it covers anything useful; compare previews. One history step for the new mask and one for the compute. An "AI process is running" alert can need OK. See type, parts, categories and adjustments for limits.`,
+    description: `Create a Subject, Sky or Background mask, an Objects mask of what a box on the picture holds, or People parts/Landscape categories, by writing the new mask into the photo's saved settings and letting Lightroom compute it, without opening Develop (needs mask-write admission; shared guarded-write rules). Returns mask_id (People/Landscape: masks per part/category). Existing masks are not written. The call answers from the photo's AI state after one Update AI Settings: when Lightroom reports finding nothing (a Subject, Sky or Background with nothing to select, a box without an object, a missing person, part or region) it ends the new mask failed (ErrorReason), the new masks are removed and the call fails naming it, with no alert to dismiss; if anything on the photo is still computing ${AI_MASK_COMPUTE_WAIT_SECONDS} s after the compute, the call is unknown and writes nothing more; an existing AI mask whose result Lightroom's photo-wide recompute changed, or one already failed before the call, is named in a warning. ${AI_COMPUTE_CHANGED_MORE} A computed mask's digest does not prove it covers anything useful; compare previews. One history step for the new mask and one for the compute. An "AI process is running" alert can need OK. ${POSITION_WRITE} See type, box, parts, categories and adjustments for limits.`,
     rules: [
+      ...objectBoxRules,
       { text: "parts requires type people", holds: (args) => args.parts === undefined || args.type === "people" },
       {
         text: "categories requires type landscape",
@@ -789,12 +813,14 @@ export const MASK_TOOLS: readonly ToolContract[] = [
         type: {
           type: "string",
           enum: [...CREATE_MASK_TYPES],
-          description: "Subject, Sky or Background; people requires parts and landscape requires categories.",
+          description:
+            "Subject, Sky or Background; object requires box, people requires parts and landscape requires categories. Use object when Subject takes in more than the one thing you want.",
         },
+        box: objectBoxSchema,
         adjustments: {
           ...localAdjustmentsSchema(),
           description:
-            "Subject/Sky/Background only, by the set_mask_adjustments names: written into the new mask, stored as Lightroom stores them (colour grade in whole numbers, other sliders to six decimals) and returned in adjustments; omitted sliders are neutral. People/Landscape reject this field; use set_mask_adjustments afterwards.",
+            "Subject/Sky/Background/Object only, by the set_mask_adjustments names: written into the new mask, stored as Lightroom stores them (colour grade in whole numbers, other sliders to six decimals) and returned in adjustments; omitted sliders are neutral. People/Landscape reject this field; use set_mask_adjustments afterwards.",
         },
         parts: {
           type: "array",
@@ -902,7 +928,8 @@ export const MASK_TOOLS: readonly ToolContract[] = [
     duration: "long",
     develop: "settings",
     run: { plugin: "masks/HandlerMaskCombine.combineMask" },
-    description: `Add, subtract or intersect a Subject, Sky or Background component on mask_id from list_masks by appending it to the mask in the photo's saved settings, without opening Develop or selecting the mask (needs mask-write admission; shared guarded-write rules apply). Lightroom then computes it with one Update AI Settings; the call answers from the photo's AI state: the new component computed is done and returns its tool_id; when Lightroom reports finding nothing to combine it ends the component failed (ErrorReason), the mask is put back and the call fails; anything still computing ${AI_MASK_COMPUTE_WAIT_SECONDS} s later is unknown and nothing more is written. ${AI_COMPUTE_CHANGED_MORE} add widens, subtract removes, intersect keeps overlap; list_masks shows the component's operation, and an intersect component inverted true, as the panel does. A computed component's digest does not prove it covers anything useful; compare previews. Unknown mask ids fail unchanged. One history step for the component and one for the compute.`,
+    description: `Add, subtract or intersect a Subject, Sky or Background component, or the object in a box on the picture, on mask_id from list_masks by appending it to the mask in the photo's saved settings, without opening Develop or selecting the mask (needs mask-write admission; shared guarded-write rules apply). Lightroom then computes it with one Update AI Settings; the call answers from the photo's AI state: the new component computed is done and returns its tool_id; when Lightroom reports finding nothing to combine it ends the component failed (ErrorReason), the mask is put back and the call fails; anything still computing ${AI_MASK_COMPUTE_WAIT_SECONDS} s later is unknown and nothing more is written. ${AI_COMPUTE_CHANGED_MORE} add widens, subtract removes, intersect keeps overlap; list_masks shows the component's operation, and an intersect component inverted true, as the panel does. A computed component's digest does not prove it covers anything useful; compare previews. Unknown mask ids fail unchanged. ${POSITION_WRITE} One history step for the component and one for the compute.`,
+    rules: objectBoxRules,
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -916,9 +943,11 @@ export const MASK_TOOLS: readonly ToolContract[] = [
         },
         type: {
           type: "string",
-          enum: [...MASK_TYPE_NAMES],
-          description: "What Lightroom should select for the component: subject, sky or background",
+          enum: [...COMBINE_MASK_TYPES],
+          description:
+            "What Lightroom should select for the component: subject, sky, background, or object, which requires box",
         },
+        box: objectBoxSchema,
       },
       required: ["photo_ids", "mask_id", "operation", "type"],
     },

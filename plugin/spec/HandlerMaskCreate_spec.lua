@@ -15,7 +15,7 @@ local function setup(opts)
     opts = opts or {}
     local Handler, stores, calls, catalog, photos = Store.guardedHandler(
         "masks/HandlerMaskCreate",
-        { "masks/HandlerAiMasks", "masks/AIMaskCompute", "masks/MaskTypes" },
+        { "masks/HandlerAiMasks", "masks/AIMaskCompute", "masks/AiSelection", "masks/ObjectMask", "masks/MaskTypes" },
         {
             photos = {
                 {
@@ -23,6 +23,7 @@ local function setup(opts)
                     entries = opts.entries or { existingGradient() },
                     transformWrite = opts.transformWrite,
                     settings = opts.settings,
+                    orientation = opts.orientation,
                     writtenEmptyKept = opts.writtenEmptyKept,
                 },
             },
@@ -361,4 +362,112 @@ describe("AIMaskCompute.run putting a full copy's target back when Lightroom fin
             assert.are.equal("failed", class, message)
         end)
     end
+end)
+
+describe("HandlerMaskCreate.createMask object in the saved settings", function()
+    local BOX = { x = 0.25, y = 0.5, width = 0.25, height = 0.375 }
+
+    local function corners(...)
+        local points = {}
+        for index, pair in ipairs({ ... }) do
+            points[index] = { X = pair[1], Y = pair[2] }
+        end
+        return points
+    end
+
+    local function objectSeed(points)
+        return {
+            What = "Mask/Image",
+            MaskVersion = 1,
+            MaskSubType = 0,
+            MaskName = "Object 1",
+            MaskActive = true,
+            MaskBlendMode = 0,
+            MaskValue = 1,
+            MaskInverted = false,
+            Gesture = {
+                {
+                    What = "Mask/Polygon",
+                    MaskActive = true,
+                    MaskBlendMode = 0,
+                    MaskValue = 1,
+                    MaskInverted = false,
+                    Points = points,
+                },
+            },
+        }
+    end
+
+    for _, case in ipairs({
+        {
+            frame = "an unturned photo",
+            points = corners({ 0.25, 0.5 }, { 0.5, 0.5 }, { 0.25, 0.875 }, { 0.5, 0.875 }),
+        },
+        {
+            frame = "a photo turned right",
+            orientation = "BC",
+            points = corners({ 0.5, 0.75 }, { 0.5, 0.5 }, { 0.875, 0.75 }, { 0.875, 0.5 }),
+        },
+        {
+            frame = "a cropped photo",
+            settings = { CropLeft = 0.5, CropTop = 0, CropRight = 1, CropBottom = 0.5, CropAngle = 0 },
+            points = corners({ 0.625, 0.25 }, { 0.75, 0.25 }, { 0.625, 0.4375 }, { 0.75, 0.4375 }),
+        },
+    }) do
+        it("writes the box's corners row by row in the stored frame of " .. case.frame, function()
+            local Handler, store, calls = setup({ orientation = case.orientation, settings = case.settings })
+            local other = Store.clone(store.entries[1])
+            local context = helper.requestContext(nil, { title = "create_mask" })
+
+            local r = Handler.createMask(
+                { photo_ids = { "1" }, type = "object", box = BOX, adjustments = { local_Exposure = 0.5 } },
+                context
+            )
+
+            local entry = store.writes[1][2]
+            local seed = objectSeed(case.points)
+            seed.MaskID = entry.CorrectionMasks[1].MaskID
+            assert.are.same({ seed }, entry.CorrectionMasks)
+            assert.are.equal("Object", entry.CorrectionName)
+            assert.are.equal("object", r.type)
+            assert.are.equal(entry.CorrectionID, r.mask_id)
+            assert.are.same({ local_Exposure = 0.5 }, r.adjustments)
+            assert.are.equal(DIGEST, store.entries[2].CorrectionMasks[1].MaskDigest)
+            assert.are.same(other, store.entries[1])
+            assert.are.equal(1, calls.updateAI)
+            assert.are.same({}, calls.modules)
+            assert.are.same({}, context.warnings)
+        end)
+    end
+
+    it("removes the mask and names the box when Lightroom finds nothing in it", function()
+        local Handler, store = setup({ nothingFound = true })
+        local before = Store.clone(store.entries)
+
+        local message = helper.failedOf(
+            function() Handler.createMask({ photo_ids = { "1" }, type = "object", box = BOX }) end
+        )
+
+        assert.matches("Lightroom found nothing for the object in the box on photo 1", message, 1, true)
+        assert.are.same(before, store.entries)
+    end)
+
+    it("writes nothing when the crop moves before the write", function()
+        local Handler, store, calls = setup()
+        Store.expectMovedFrame(
+            calls.catalog,
+            store,
+            function() Handler.createMask({ photo_ids = { "1" }, type = "object", box = BOX }) end
+        )
+    end)
+
+    it("warns that a box on a warped photo can land beside its place", function()
+        local Handler = setup({ settings = { PerspectiveVertical = 20 } })
+        local context = helper.requestContext(nil, { title = "create_mask" })
+
+        Handler.createMask({ photo_ids = { "1" }, type = "object", box = BOX }, context)
+
+        assert.are.equal(1, #context.warnings)
+        assert.matches("PerspectiveVertical 20", context.warnings[1], 1, true)
+    end)
 end)

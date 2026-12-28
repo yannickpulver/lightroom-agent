@@ -11,6 +11,7 @@ local ImageFrame = PluginLoader.load "develop/ImageFrame"
 local Log = PluginLoader.load "shared/Log"
 local MaskFields = PluginLoader.load "masks/MaskFields"
 local MaskTypes = PluginLoader.load "masks/MaskTypes"
+local ObjectMask = PluginLoader.load "masks/ObjectMask"
 local PhotoLookup = PluginLoader.load "catalog/PhotoLookup"
 local PhotoRecord = PluginLoader.load "catalog/PhotoRecord"
 local RangeMaskGeometry = PluginLoader.load "masks/RangeMaskGeometry"
@@ -49,6 +50,8 @@ local function toolOf(component)
         tool.type, tool.subtype = AI_SELECTION, name
     elseif part ~= nil then
         tool.type, tool.subtype, tool.part = AI_SELECTION, part.kind, part.name
+    elseif ObjectMask.isObject(component) then
+        tool.type, tool.subtype = AI_SELECTION, ObjectMask.NAME
     elseif BrushStrokes.isBrush(component) then
         tool.type = BRUSH
     elseif shape ~= nil then

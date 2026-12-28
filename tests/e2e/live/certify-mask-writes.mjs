@@ -39,6 +39,7 @@ import {
   ellipseInside,
   intersectionOverUnion,
   measureChange,
+  rectangleInside,
   regionDeltas,
   regionMeanChanges,
   sampledMaxLuminanceDifference,
@@ -712,6 +713,20 @@ await check({
     { timeoutMs: AI_TIMEOUT_MS },
   ),
   render: darkensWithin(outsideSubject),
+});
+const ROOF = { x: 0.085, y: 0.8, width: 0.51, height: 0.2 };
+const inRoofBox = rectangleInside({ x0: ROOF.x, y0: ROOF.y, x1: ROOF.x + ROOF.width, y1: ROOF.y + ROOF.height });
+const object = await createCopy(ids.arw14, "object");
+await check({
+  name: "Object in a box created in the saved settings",
+  photoId: object,
+  added: 1,
+  call: tool(
+    "create_mask",
+    { photo_ids: [object], type: "object", box: ROOF, adjustments: AI_AMOUNT },
+    { timeoutMs: AI_TIMEOUT_MS },
+  ),
+  render: darkensWithin(inRoofBox),
 });
 const nothing = await createCopy(ids.flat, "nothing found");
 await check({

@@ -62,6 +62,8 @@ import { INSTALL_FOCUS_COMMAND } from "../../focus/focus-worker.js";
 import { type ArgumentRule, localTool, type ToolArgs, type ToolContract, serverTool } from "./contract.js";
 import {
   DISPLAYED_BOX_DECIMAL_PLACES,
+  fitsFrame,
+  NORMALIZED_REGION_PROPERTIES,
   MAX_BULK_PHOTO_IDS,
   MAX_METADATA_PHOTO_IDS,
   photoIdSchema,
@@ -107,16 +109,6 @@ const renderRules: readonly ArgumentRule[] = [
       (!develop || rule.holds(develop as ToolArgs)) && (!variants || (variants as ToolArgs[]).every(rule.holds)),
   })),
 ];
-
-const NORMALIZED_REGION_PROPERTIES = {
-  x: { type: "number", minimum: 0, exclusiveMaximum: 1 },
-  y: { type: "number", minimum: 0, exclusiveMaximum: 1 },
-  width: { type: "number", exclusiveMinimum: 0, maximum: 1 },
-  height: { type: "number", exclusiveMinimum: 0, maximum: 1 },
-};
-
-const fitsFrame = (region: { x: number; y: number; width: number; height: number }) =>
-  region.x + region.width <= 1 && region.y + region.height <= 1;
 
 const NAMED_REGION = {
   type: "object",

@@ -226,6 +226,12 @@ The unrotated, uncropped frame in which Lightroom stores mask geometry and Uprig
 
 - Avoid: base coordinates, raw frame
 
+### Objects mask
+
+Lightroom's AI mask of one thing the user marks on the picture with a box or a scribble. The mark is the component's `Gesture`, in the stored frame, and tells it from a Background or Landscape selection, which carries a category instead. The tools take a box, call the type `object` and read both marks.
+
+- Avoid: object selection, scribble mask
+
 ### Subject box
 
 The rectangle Lightroom's Subject mask covers on a photo, in the displayed frame, as `get_subject_box` returns it: the mask's origin in its grid and the size of its trimmed backing image, read from the `.acr` sidecar block whose fingerprint is the mask's `MaskDigest`. It bounds the soft mask, not the subject's outline, so part of it is background.

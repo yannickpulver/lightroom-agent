@@ -33,7 +33,7 @@ local function setup(opts)
     opts = opts or {}
     local Handler, stores, calls, _, photos = Store.guardedHandler(
         "masks/HandlerMaskCombine",
-        { "masks/AIMaskCompute", "masks/MaskTypes" },
+        { "masks/AIMaskCompute", "masks/AiSelection", "masks/ObjectMask", "masks/MaskTypes" },
         {
             photos = { { id = "1", entries = opts.entries or existing(), rejectWrite = opts.rejectWrite } },
             maskWrites = opts.maskWrites,
@@ -157,6 +157,78 @@ describe("HandlerMaskCombine.combineMask in the saved settings", function()
             end
         )
     end
+
+    for operation, form in pairs(FORMS) do
+        it("appends an object found in the box in the " .. operation .. " form", function()
+            local Handler, store = setup()
+            local context = helper.requestContext(nil, { title = "combine_mask" })
+
+            local r = Handler.combineMask({
+                photo_ids = { "1" },
+                mask_id = "mask-a",
+                operation = operation,
+                type = "object",
+                box = { x = 0.25, y = 0.5, width = 0.25, height = 0.375 },
+            }, context)
+
+            local component = written(store)
+            local expected = {
+                What = "Mask/Image",
+                MaskVersion = 1,
+                MaskSubType = 0,
+                MaskName = "Object 1",
+                MaskActive = true,
+                MaskID = component.MaskID,
+                Gesture = {
+                    {
+                        What = "Mask/Polygon",
+                        MaskActive = true,
+                        MaskBlendMode = 0,
+                        MaskValue = 1,
+                        MaskInverted = false,
+                        Points = {
+                            { X = 0.25, Y = 0.5 },
+                            { X = 0.5, Y = 0.5 },
+                            { X = 0.25, Y = 0.875 },
+                            { X = 0.5, Y = 0.875 },
+                        },
+                    },
+                },
+            }
+            for key, value in pairs(form) do
+                expected[key] = value
+            end
+            assert.are.same(expected, component)
+            assert.are.equal("object", r.type)
+            assert.are.equal(component.MaskID, r.tool_id)
+            assert.are.same({}, context.warnings)
+        end)
+    end
+
+    it("puts the mask back and names the box when Lightroom finds nothing in it", function()
+        local Handler, store = setup({ absent = true })
+        local before = Store.clone(store.entries)
+
+        local message = helper.failedOf(
+            function()
+                Handler.combineMask({
+                    photo_ids = { "1" },
+                    mask_id = "mask-a",
+                    operation = "subtract",
+                    type = "object",
+                    box = { x = 0.25, y = 0.5, width = 0.25, height = 0.375 },
+                })
+            end
+        )
+
+        assert.matches(
+            "Lightroom found nothing for the object in the box to subtract from mask mask-a on photo 1",
+            message,
+            1,
+            true
+        )
+        assert.are.same(before, store.entries)
+    end)
 
     it("judges only its own component in a mask that already holds a computed AI component", function()
         local Handler, store = setup()

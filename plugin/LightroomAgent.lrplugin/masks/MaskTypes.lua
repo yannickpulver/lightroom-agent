@@ -90,8 +90,7 @@ function MaskTypes.invertWhole(components)
     return components
 end
 
-function MaskTypes.component(name, operation)
-    local spec = MaskTypes.SPECS[name]
+function MaskTypes.selection(spec, operation)
     local component =
         { What = AIMaskData.KIND, MaskVersion = AI_MASK_VERSION, MaskName = spec.label .. " 1", MaskActive = true }
     for key, value in pairs(spec.stored) do
@@ -99,6 +98,8 @@ function MaskTypes.component(name, operation)
     end
     return MaskTypes.encode(component, operation)
 end
+
+function MaskTypes.component(name, operation) return MaskTypes.selection(MaskTypes.SPECS[name], operation) end
 
 function MaskTypes.newCorrection(name, components)
     return {

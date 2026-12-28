@@ -30,6 +30,8 @@ export const MASK_TYPES = [
   { name: "background", label: "Background", stored: { MaskSubType: 0, MaskSubCategoryID: 22 } },
 ] as const;
 
+export const OBJECT_MASK = { name: "object", label: "Object", stored: { MaskSubType: 0 } } as const;
+
 export const MASK_TYPE_NAMES = MASK_TYPES.map((type) => type.name);
 
 export const PEOPLE_MASK_PARTS = [

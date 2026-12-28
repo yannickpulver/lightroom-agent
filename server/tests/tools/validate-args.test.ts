@@ -1069,6 +1069,39 @@ describe('validateToolArgs', () => {
     });
   });
 
+  describe('object masks', () => {
+    const box = { x: 0.25, y: 0.5, width: 0.25, height: 0.5 };
+    describe.each([
+      ['create_mask', { photo_ids: [1] }],
+      ['combine_mask', { photo_ids: [1], mask_id: 'm-1', operation: 'add' }],
+    ])('%s', (name, base) => {
+      it('accepts an object with a box that reaches the edge of the picture', () => {
+        expect(validateToolArgs(name, { ...base, type: 'object', box })).toBeNull();
+      });
+
+      it.each([
+        [{ type: 'object' }, 'type object requires box'],
+        [{ type: 'sky', box }, 'box requires type object'],
+        [{ type: 'object', box: { ...box, x: 0.8 } }, 'box must fit within the picture'],
+        [{ type: 'object', box: { ...box, width: 0 } }, 'box.width'],
+        [{ type: 'object', box: { x: 0.1, y: 0.1, width: 0.2 } }, 'height'],
+      ])('refuses %j', (args, text) => {
+        expect(validateToolArgs(name, { ...base, ...args })).toContain(text);
+      });
+    });
+
+    it('takes slider values for the new mask', () => {
+      const args = { photo_ids: [1], type: 'object', box, adjustments: { local_Exposure: 0.5 } };
+      expect(validateToolArgs('create_mask', args)).toBeNull();
+    });
+
+    it('does not send several photos to create_mask_batch, since a box belongs to one picture', () => {
+      expect(validateToolArgs('create_mask', { photo_ids: [1, 2], type: 'object', box })).not.toContain(
+        'create_mask_batch',
+      );
+    });
+  });
+
   describe('brush mask tools', () => {
     const stroke = {
       points: [

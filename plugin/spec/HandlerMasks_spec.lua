@@ -453,6 +453,41 @@ describe("HandlerMasks.listMasks", function()
         assert.is_true(mask.tools[1].inverted)
     end)
 
+    for _, case in ipairs({
+        { drawn = "a box", gesture = { What = "Mask/Polygon", Points = { { X = 0.1, Y = 0.2 } } } },
+        { drawn = "a brush", gesture = { What = "Mask/Paint", Dabs = { "d 0.528295 0.526475" } } },
+    }) do
+        it("names an Objects selection drawn with " .. case.drawn .. " with create_mask's word", function()
+            local tools = listed({
+                correction("m-1", {
+                    { What = "Mask/Image", MaskID = "t-object", MaskSubType = 0, Gesture = { case.gesture } },
+                }),
+            }).masks[1].tools
+
+            assert.are.same({
+                { id = "t-object", type = "aiSelection", subtype = "object", operation = "add", inverted = false },
+            }, tools)
+        end)
+    end
+
+    for _, case in ipairs({
+        { what = "without a gesture", component = {} },
+        { what = "with an empty gesture", component = { Gesture = {} } },
+        {
+            what = "of a category it does not know",
+            component = { MaskSubCategoryID = 99, Gesture = { { What = "Mask/Polygon" } } },
+        },
+    }) do
+        it("does not call a selection " .. case.what .. " an object", function()
+            local component = case.component
+            component.What, component.MaskID, component.MaskSubType = "Mask/Image", "t-other", 0
+
+            local tools = listed({ correction("m-1", { component }) }).masks[1].tools
+
+            assert.are.same({ { id = "t-other", type = "Mask/Image", operation = "add", inverted = false } }, tools)
+        end)
+    end
+
     it("lists a component of an encoding it does not know by its stored kind, without a subtype", function()
         local tools = listed({
             correction("m-1", {
