@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { openLiveSession, requireFixtureId } from "./lib/live-catalog.mjs";
-import { changedShare, changedWhere, measureChange } from "./lib/preview.mjs";
+import { changedShare, changedWhere, measureChange, regionDeltas } from "./lib/preview.mjs";
 import { createReport } from "./lib/proof.mjs";
 
 const AI_TIMEOUT_MS = 300_000;
@@ -8,6 +8,8 @@ const DARKER = { local_Exposure: -2 };
 const MIN_CHANGED_SHARE = 0.005;
 const MIN_SHARE_IN_REGION = 0.7;
 const MAX_LEFT_SHARE = 0.001;
+const MAX_CORE_CHANGE = 0.01;
+const FACE = { name: "core", x0: 0.4, y0: 0.35, x1: 0.6, y1: 0.6 };
 const ROOF = { x: 0.085, y: 0.8, width: 0.51, height: 0.2 };
 const REFINED = { feather: 20, edge: -20 };
 const STORED = { Feather: 0.210122, EdgeShift: -2 };
@@ -89,19 +91,30 @@ try {
     report.preview(JSON.stringify(values), after);
     return {
       outcome: answer.outcome,
+      ...regionDeltas(plain, after, [FACE]),
       darker: changedShare(plain, after, outside, { direction: "darker" }),
       brighter: changedShare(plain, after, inside, { direction: "brighter" }),
     };
   };
   const moved = ({ changed, inside: share }) => changed >= MIN_CHANGED_SHARE && share >= MIN_SHARE_IN_REGION;
+  const grown = ({ changed, inside: share }) => changed * share >= MIN_CHANGED_SHARE;
+  const coreKept = ({ core }) => Math.abs(core) < MAX_CORE_CHANGE;
   const still = ({ changed }) => changed < MIN_CHANGED_SHARE;
 
   const wider = await refined({ edge: 50 });
-  report.check("edge 50 expands the selection", moved(wider.darker) && still(wider.brighter), wider);
+  report.check("edge 50 expands the selection", grown(wider.darker) && still(wider.brighter) && coreKept(wider), wider);
   const tighter = await refined({ edge: -50 });
-  report.check("edge -50 shrinks the selection", moved(tighter.brighter) && still(tighter.darker), tighter);
+  report.check(
+    "edge -50 shrinks the selection",
+    moved(tighter.brighter) && still(tighter.darker) && coreKept(tighter),
+    tighter,
+  );
   const softer = await refined({ edge: 0, feather: 100 });
-  report.check("feather 100 softens the edge both ways", moved(softer.darker) && moved(softer.brighter), softer);
+  report.check(
+    "feather 100 softens the edge both ways",
+    moved(softer.darker) && moved(softer.brighter) && coreKept(softer),
+    softer,
+  );
   const cleared = await refined({ feather: 0 });
   report.check(
     "both sliders at 0 render the selection as computed",

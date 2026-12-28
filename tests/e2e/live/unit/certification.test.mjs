@@ -151,18 +151,20 @@ test("a write with a rendered check passes only when the rendered check passed",
   );
 });
 
-test("a softened selection must darken outside it and brighten inside it", () => {
-  const measured = { darkened: 0.2, darkened_outside: 0.95, brightened: 0.2, brightened_inside: 0.95 };
-  const passes = (changed) => renderPasses({ check: "softens", measured: { ...measured, ...changed } });
+test("a refined selection must move only its edge, in the direction of the slider", () => {
+  const softer = { darkened: 0.2, darkened_outside: 0.95, brightened: 0.2, brightened_inside: 0.95, core: 0.001 };
+  const tighter = { ...softer, darkened: 0, darkened_outside: 0 };
+  const passes = (check, measured) => renderPasses({ check, measured });
 
-  assert.equal(passes({}), true);
-  for (const changed of [
-    { darkened: 0.001 },
-    { brightened: 0.001 },
-    { darkened_outside: 0.5 },
-    { brightened_inside: 0.5 },
-  ])
-    assert.equal(passes(changed), false, JSON.stringify(changed));
+  assert.equal(passes("softens", softer), true);
+  assert.equal(passes("shrinks", tighter), true);
+  for (const changed of [{ brightened: 0.001 }, { brightened_inside: 0.5 }, { core: 0.02 }, { core: -0.02 }]) {
+    assert.equal(passes("softens", { ...softer, ...changed }), false, JSON.stringify(changed));
+    assert.equal(passes("shrinks", { ...tighter, ...changed }), false, JSON.stringify(changed));
+  }
+  assert.equal(passes("softens", { ...softer, darkened: 0.001 }), false);
+  assert.equal(passes("softens", { ...softer, darkened_outside: 0.5 }), false);
+  assert.equal(passes("shrinks", { ...tighter, darkened: 0.01 }), false);
 });
 
 test("a rendered check is judged from its measured numbers against the thresholds it is given", () => {

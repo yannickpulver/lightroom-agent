@@ -636,13 +636,15 @@ function darkensWithin(inside) {
   };
 }
 
-const softens = (before, after) => {
+const FACE = { name: "core", x0: 0.4, y0: 0.35, x1: 0.6, y1: 0.6 };
+const edgeChange = (check) => (before, after) => {
   if (!subject) throw new Error("the Subject step left no subject region to compare with");
   const darkened = changedShare(before, after, outsideSubject, { direction: "darker" });
   const brightened = changedShare(before, after, inSubject, { direction: "brighter" });
   return {
-    check: "softens",
+    check,
     measured: {
+      ...regionDeltas(before, after, [FACE]),
       darkened: darkened.changed,
       darkened_outside: darkened.inside,
       brightened: brightened.changed,
@@ -651,8 +653,8 @@ const softens = (before, after) => {
   };
 };
 for (const { slider, change, render } of [
-  { slider: "edge", change: { edge: 50 }, render: darkensWithin(outsideSubject) },
-  { slider: "feather", change: { feather: 100 }, render: softens },
+  { slider: "edge", change: { edge: -50 }, render: edgeChange("shrinks") },
+  { slider: "feather", change: { feather: 100 }, render: edgeChange("softens") },
 ]) {
   const refined = await createCopy(ids.people, `refine ${slider}`);
   await check({

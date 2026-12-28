@@ -200,9 +200,15 @@ const RENDER_CHECKS = {
   darkens: ({ darkened }, t) => darkened >= t.min_changed_share,
   darkens_within: ({ darkened, share_in_region, brightened }, t) =>
     darkened >= t.min_changed_share && share_in_region >= t.min_share_in_region && brightened < t.min_changed_share,
-  softens: ({ darkened, darkened_outside, brightened, brightened_inside }, t) =>
+  shrinks: ({ darkened, brightened, brightened_inside, core }, t) =>
+    brightened >= t.min_changed_share &&
+    brightened_inside >= t.min_share_in_region &&
+    darkened < t.min_changed_share &&
+    Math.abs(core) < t.max_untouched_change,
+  softens: ({ darkened, darkened_outside, brightened, brightened_inside, core }, t) =>
     Math.min(darkened, brightened) >= t.min_changed_share &&
-    Math.min(darkened_outside, brightened_inside) >= t.min_share_in_region,
+    Math.min(darkened_outside, brightened_inside) >= t.min_share_in_region &&
+    Math.abs(core) < t.max_untouched_change,
   changes_within: ({ changed, share_in_region }, t) =>
     changed >= t.min_changed_share && share_in_region >= t.min_share_in_region,
 };
